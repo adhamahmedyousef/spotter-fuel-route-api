@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Spotter Fuel Route Planner</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>body{font-family:system-ui;margin:0;color:#132238}header{padding:18px 4%;background:#102a43;color:#fff}form{display:flex;gap:8px;padding:14px 4%;flex-wrap:wrap}input,button{padding:10px;border-radius:6px;border:1px solid #b8c4ce}button{background:#147d64;color:#fff;border:0;cursor:pointer}#map{height:65vh}#result{padding:12px 4%;white-space:pre-wrap}</style>
+</head>
+<body>
+<header><strong>Spotter Fuel Route Planner</strong></header>
+<form id="trip-form"><input name="start" value="New York, NY" required><input name="finish" value="Chicago, IL" required><button>Plan trip</button></form>
+<div id="map"></div><div id="result">Enter two US locations to plan a trip.</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([39,-98],4); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map); let layer;
+document.querySelector('#trip-form').onsubmit=async event=>{event.preventDefault(); const form=new FormData(event.target); const out=document.querySelector('#result'); out.textContent='Planning...'; try{const r=await fetch('/api/v1/trips/plan/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(form))});const data=await r.json();if(!r.ok)throw Error(data.detail||'Request failed');if(layer)layer.remove();layer=L.geoJSON(data.route.geometry,{style:{color:'#147d64',weight:5}}).addTo(map);data.stops.forEach(stop=>L.marker([stop.latitude,stop.longitude]).addTo(map).bindPopup(`<b>${stop.order}. ${stop.name}</b><br>$${stop.price_per_gallon}/gal<br>${stop.gallons_to_buy} gal - $${stop.estimated_cost}`));map.fitBounds(layer.getBounds(),{padding:[25,25]});out.textContent=`${data.route.distance_miles} miles - ${data.fuel.estimated_gallons} gallons - $${data.fuel.total_cost_usd}\n${data.stops.length} fuel stop(s)`}catch(error){out.textContent=error.message}};
+</script>
+</body></html>
